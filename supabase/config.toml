@@ -1,0 +1,14 @@
+project_id = "le-mot-du-jour"
+
+[api]
+enabled = true
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+
+[auth]
+enabled = true
+site_url = "lemotdujour://auth"
+additional_redirect_urls = ["lemotdujour://**"]
+
+[functions.daily-password]
+verify_jwt = false
