@@ -4,7 +4,7 @@
 
 - [ ] Retirer l’exclusion temporaire Expo Doctor après mise à jour vers `expo 57.0.18` et `expo-constants 57.0.16`.
 - [x] Projet Supabase dédié créé en région Paris.
-- [ ] Migrations appliquées et advisors Supabase sans alerte critique.
+- [x] Migrations appliquées et advisors Supabase sans alerte critique.
 - [ ] Modèle d’e-mail OTP configuré avec `{{ .Token }}`.
 - [ ] SMTP Resend connecté et domaine expéditeur vérifié.
 - [x] Edge Functions `daily-password` et `delete-account` déployées.
