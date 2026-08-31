@@ -8,9 +8,13 @@ Application mobile iOS et Android qui aide une famille à se protéger des arnaq
 - création d'un cercle ou ajout par code d'invitation temporaire ;
 - 2 à 4 membres par cercle, avec les rôles « proche aidant » et « personne protégée » ;
 - même phrase quotidienne pour tous les membres du cercle ;
+- phrase composée de deux mots simples et d’un nombre à deux chiffres ;
 - interface accessible avec gros textes et consignes simples ;
 - mode « appel suspect » avec les réflexes immédiats ;
 - notifications push quotidiennes à l'heure locale de chaque utilisateur ;
+- choix de l’heure de notification entre 8 h, 9 h et 10 h ;
+- gestion des membres, sortie ou suppression d’un cercle ;
+- suppression définitive du compte depuis l’application ;
 - politiques Supabase RLS qui isolent strictement les données de chaque cercle ;
 - mode démo automatique tant que Supabase n'est pas configuré.
 
@@ -48,6 +52,7 @@ npx supabase login
 npx supabase link --project-ref YOUR_PROJECT_REF
 npx supabase db push
 npx supabase functions deploy daily-password
+npx supabase functions deploy delete-account
 ```
 
 6. Créer deux secrets de fonction :
@@ -108,7 +113,7 @@ Aucun numéro de carte, mot de passe bancaire, contact téléphonique ou contenu
 
 - créer les icônes, le splash screen et les captures App Store ;
 - finaliser les mentions légales, CGU et politique de confidentialité ;
-- prévoir suppression du compte et export des données ;
+- prévoir l’export des données ;
 - tester avec au moins cinq familles, dont des utilisateurs de plus de 65 ans ;
 - activer les reçus Expo Push et la suppression automatique des jetons invalides ;
 - réaliser les tests iPhone/Android, VoiceOver/TalkBack et tailles de texte système ;

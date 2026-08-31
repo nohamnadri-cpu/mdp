@@ -78,12 +78,17 @@ export async function createCircle(name: string): Promise<void> {
 }
 
 export async function joinCircle(code: string, role: MemberRole): Promise<void> {
-  const { error } = await requireSupabase().rpc('join_circle', {
+  const { data, error } = await requireSupabase().rpc('join_circle', {
     p_invite_code: code.replace(/\s/g, '').toUpperCase(),
     p_role: role,
   });
 
   if (error) throw error;
+
+  const result = data as { ok?: boolean; error?: string } | null;
+  if (!result?.ok) {
+    throw new Error(result?.error ?? 'Impossible de rejoindre ce cercle.');
+  }
 }
 
 export async function updateFullName(fullName: string): Promise<void> {
@@ -114,6 +119,24 @@ export async function updateNotificationPreference(enabled: boolean): Promise<vo
   if (error) throw error;
 }
 
+export async function updateNotificationSchedule(hour: number, timezone: string): Promise<void> {
+  if (!Number.isInteger(hour) || hour < 0 || hour > 23) {
+    throw new Error('Choisissez une heure valide.');
+  }
+
+  const client = requireSupabase();
+  const { data: userData, error: userError } = await client.auth.getUser();
+  if (userError) throw userError;
+  if (!userData.user) throw new Error('Session expirée.');
+
+  const { error } = await client
+    .from('profiles')
+    .update({ notification_hour: hour, timezone })
+    .eq('id', userData.user.id);
+
+  if (error) throw error;
+}
+
 export async function savePushToken(token: string, platform: string): Promise<void> {
   const client = requireSupabase();
   const { data: userData, error: userError } = await client.auth.getUser();
@@ -137,4 +160,26 @@ export async function savePushToken(token: string, platform: string): Promise<vo
 export async function refreshInviteCode(): Promise<void> {
   const { error } = await requireSupabase().rpc('refresh_invite_code');
   if (error) throw error;
+}
+
+export async function removeCircleMember(userId: string): Promise<void> {
+  const { error } = await requireSupabase().rpc('remove_circle_member', {
+    p_user_id: userId,
+  });
+  if (error) throw error;
+}
+
+export async function leaveOrDeleteCircle(): Promise<void> {
+  const { error } = await requireSupabase().rpc('leave_or_delete_circle');
+  if (error) throw error;
+}
+
+export async function deleteAccount(): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client.functions.invoke('delete-account', {
+    body: {},
+  });
+
+  if (error) throw error;
+  await client.auth.signOut({ scope: 'local' });
 }

@@ -6,9 +6,13 @@ import { AppButton } from './src/components/AppButton';
 import { BrandMark } from './src/components/BrandMark';
 import { Notice } from './src/components/Notice';
 import {
+  deleteAccount,
   fetchSnapshot,
+  leaveOrDeleteCircle,
   refreshInviteCode,
+  removeCircleMember,
   savePushToken,
+  updateNotificationSchedule,
   updateNotificationPreference,
 } from './src/lib/api';
 import { getExpoPushToken } from './src/lib/notifications';
@@ -40,7 +44,7 @@ const demoSnapshot: AppSnapshot = {
     { id: 'demo-marie', fullName: 'Marie', role: 'protected', joinedAt: '2026-08-27T08:05:00Z' },
     { id: 'demo-luc', fullName: 'Luc', role: 'organizer', joinedAt: '2026-08-27T08:10:00Z' },
   ],
-  today: { date: '2026-08-27', phrase: 'TULIPE BLEUE' },
+  today: { date: '2026-08-27', phrase: 'TULIPE BLEUE 27' },
 };
 
 export default function App() {
@@ -118,6 +122,8 @@ export default function App() {
     if (enabled) {
       const token = await getExpoPushToken();
       await savePushToken(token, Platform.OS);
+      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris';
+      await updateNotificationSchedule(snapshot?.profile.notificationHour ?? 8, timezone);
     }
 
     await updateNotificationPreference(enabled);
@@ -130,6 +136,39 @@ export default function App() {
     await loadSnapshot();
   }
 
+  async function changeNotificationHour(hour: number) {
+    if (!isSupabaseConfigured) {
+      setDemo((current) => ({
+        ...current,
+        profile: { ...current.profile, notificationHour: hour },
+      }));
+      return;
+    }
+
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris';
+    await updateNotificationSchedule(hour, timezone);
+    await loadSnapshot();
+  }
+
+  async function removeMember(userId: string) {
+    if (!isSupabaseConfigured) return;
+    await removeCircleMember(userId);
+    await loadSnapshot();
+  }
+
+  async function leaveCircle() {
+    if (!isSupabaseConfigured) return;
+    await leaveOrDeleteCircle();
+    await loadSnapshot();
+  }
+
+  async function eraseAccount() {
+    if (!isSupabaseConfigured) return;
+    await deleteAccount();
+    setAuthenticated(false);
+    setSnapshot(null);
+  }
+
   if (!isSupabaseConfigured) {
     return (
       <>
@@ -140,7 +179,11 @@ export default function App() {
           onRefresh={async () => undefined}
           onSignOut={async () => undefined}
           onNotificationChange={changeNotifications}
+          onNotificationHourChange={changeNotificationHour}
           onRefreshInvite={async () => undefined}
+          onRemoveMember={async () => undefined}
+          onLeaveCircle={async () => undefined}
+          onDeleteAccount={async () => undefined}
         />
       </>
     );
@@ -214,7 +257,11 @@ export default function App() {
         onRefresh={loadSnapshot}
         onSignOut={signOut}
         onNotificationChange={changeNotifications}
+        onNotificationHourChange={changeNotificationHour}
         onRefreshInvite={rotateInvite}
+        onRemoveMember={removeMember}
+        onLeaveCircle={leaveCircle}
+        onDeleteAccount={eraseAccount}
       />
     </>
   );

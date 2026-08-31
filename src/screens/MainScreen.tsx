@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Pressable, Share, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Pressable, Share, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { AppButton } from '../components/AppButton';
 import { BrandMark } from '../components/BrandMark';
@@ -15,7 +15,11 @@ type Props = {
   onRefresh: () => Promise<void>;
   onSignOut: () => Promise<void>;
   onNotificationChange: (enabled: boolean) => Promise<void>;
+  onNotificationHourChange: (hour: number) => Promise<void>;
   onRefreshInvite: () => Promise<void>;
+  onRemoveMember: (userId: string) => Promise<void>;
+  onLeaveCircle: () => Promise<void>;
+  onDeleteAccount: () => Promise<void>;
 };
 
 const tabs: Array<{ id: MainTab; label: string; icon: string }> = [
@@ -31,7 +35,11 @@ export function MainScreen({
   onRefresh,
   onSignOut,
   onNotificationChange,
+  onNotificationHourChange,
   onRefreshInvite,
+  onRemoveMember,
+  onLeaveCircle,
+  onDeleteAccount,
 }: Props) {
   const [tab, setTab] = useState<MainTab>('today');
   const [suspectCall, setSuspectCall] = useState(false);
@@ -81,6 +89,54 @@ export function MainScreen({
     }
   }
 
+  async function changeNotificationHour(hour: number) {
+    setWorking(true);
+    setMessage(null);
+    try {
+      await onNotificationHourChange(hour);
+      setMessage(`La notification sera envoyée à ${hour} h.`);
+    } catch (caught) {
+      setMessage(caught instanceof Error ? caught.message : 'Impossible de modifier l’heure.');
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  async function removeMember(userId: string) {
+    setWorking(true);
+    setMessage(null);
+    try {
+      await onRemoveMember(userId);
+      setMessage('Le membre a été retiré du cercle.');
+    } catch (caught) {
+      setMessage(caught instanceof Error ? caught.message : 'Impossible de retirer ce membre.');
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  async function leaveCircle() {
+    setWorking(true);
+    setMessage(null);
+    try {
+      await onLeaveCircle();
+    } catch (caught) {
+      setMessage(caught instanceof Error ? caught.message : 'Impossible de quitter ce cercle.');
+      setWorking(false);
+    }
+  }
+
+  async function eraseAccount() {
+    setWorking(true);
+    setMessage(null);
+    try {
+      await onDeleteAccount();
+    } catch (caught) {
+      setMessage(caught instanceof Error ? caught.message : 'Impossible de supprimer le compte.');
+      setWorking(false);
+    }
+  }
+
   return (
     <View style={styles.root}>
       {tab === 'today' ? (
@@ -103,6 +159,8 @@ export function MainScreen({
           message={message}
           onShare={shareInvitation}
           onRefreshInvite={rotateInvitation}
+          onRemoveMember={removeMember}
+          onLeaveCircle={leaveCircle}
         />
       ) : null}
 
@@ -113,7 +171,9 @@ export function MainScreen({
           working={working}
           message={message}
           onNotificationChange={toggleNotifications}
+          onNotificationHourChange={changeNotificationHour}
           onSignOut={onSignOut}
+          onDeleteAccount={eraseAccount}
         />
       ) : null}
 
@@ -229,9 +289,20 @@ type CircleProps = {
   message: string | null;
   onShare: () => Promise<void>;
   onRefreshInvite: () => Promise<void>;
+  onRemoveMember: (userId: string) => Promise<void>;
+  onLeaveCircle: () => Promise<void>;
 };
 
-function CircleTab({ snapshot, demo, working, message, onShare, onRefreshInvite }: CircleProps) {
+function CircleTab({
+  snapshot,
+  demo,
+  working,
+  message,
+  onShare,
+  onRefreshInvite,
+  onRemoveMember,
+  onLeaveCircle,
+}: CircleProps) {
   const canManage = snapshot.circle?.ownerId === snapshot.profile.id;
 
   return (
@@ -245,26 +316,54 @@ function CircleTab({ snapshot, demo, working, message, onShare, onRefreshInvite 
       </View>
 
       <View style={styles.membersCard}>
-        {snapshot.members.map((member, index) => (
-          <View
-            key={member.id}
-            style={[styles.member, index < snapshot.members.length - 1 && styles.memberBorder]}
-          >
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{member.fullName.slice(0, 1).toUpperCase()}</Text>
+        {snapshot.members.map((member, index) => {
+          const canRemove = canManage && member.id !== snapshot.profile.id && !demo;
+          return (
+            <View
+              key={member.id}
+              style={[styles.member, index < snapshot.members.length - 1 && styles.memberBorder]}
+            >
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>{member.fullName.slice(0, 1).toUpperCase()}</Text>
+              </View>
+              <View style={styles.memberText}>
+                <Text style={styles.memberName}>
+                  {member.fullName}
+                  {member.id === snapshot.profile.id ? ' (vous)' : ''}
+                </Text>
+                <Text style={styles.memberRole}>
+                  {member.role === 'organizer' ? 'Proche aidant' : 'Personne protégée'}
+                </Text>
+              </View>
+              {canRemove ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Retirer ${member.fullName} du cercle`}
+                  disabled={working}
+                  onPress={() =>
+                    Alert.alert(
+                      `Retirer ${member.fullName} ?`,
+                      'Cette personne ne verra plus le mot du jour.',
+                      [
+                        { text: 'Annuler', style: 'cancel' },
+                        {
+                          text: 'Retirer',
+                          style: 'destructive',
+                          onPress: () => void onRemoveMember(member.id),
+                        },
+                      ],
+                    )
+                  }
+                  style={styles.removeMember}
+                >
+                  <Text style={styles.removeMemberText}>Retirer</Text>
+                </Pressable>
+              ) : (
+                <Text style={styles.memberStatus}>✓</Text>
+              )}
             </View>
-            <View style={styles.memberText}>
-              <Text style={styles.memberName}>
-                {member.fullName}
-                {member.id === snapshot.profile.id ? ' (vous)' : ''}
-              </Text>
-              <Text style={styles.memberRole}>
-                {member.role === 'organizer' ? 'Proche aidant' : 'Personne protégée'}
-              </Text>
-            </View>
-            <Text style={styles.memberStatus}>✓</Text>
-          </View>
-        ))}
+          );
+        })}
       </View>
 
       {snapshot.members.length < 4 ? (
@@ -286,6 +385,31 @@ function CircleTab({ snapshot, demo, working, message, onShare, onRefreshInvite 
       )}
 
       {message ? <Notice text={message} /> : null}
+
+      {!demo ? (
+        <AppButton
+          variant="danger"
+          loading={working}
+          onPress={() =>
+            Alert.alert(
+              canManage ? 'Supprimer le cercle ?' : 'Quitter le cercle ?',
+              canManage
+                ? 'Tous les membres perdront l’accès au mot partagé. Cette action est définitive.'
+                : 'Vous ne verrez plus le mot partagé par ce cercle.',
+              [
+                { text: 'Annuler', style: 'cancel' },
+                {
+                  text: canManage ? 'Supprimer' : 'Quitter',
+                  style: 'destructive',
+                  onPress: () => void onLeaveCircle(),
+                },
+              ],
+            )
+          }
+        >
+          {canManage ? 'Supprimer ce cercle' : 'Quitter ce cercle'}
+        </AppButton>
+      ) : null}
     </Screen>
   );
 }
@@ -296,7 +420,9 @@ type SettingsProps = {
   working: boolean;
   message: string | null;
   onNotificationChange: (enabled: boolean) => Promise<void>;
+  onNotificationHourChange: (hour: number) => Promise<void>;
   onSignOut: () => Promise<void>;
+  onDeleteAccount: () => Promise<void>;
 };
 
 function SettingsTab({
@@ -305,7 +431,9 @@ function SettingsTab({
   working,
   message,
   onNotificationChange,
+  onNotificationHourChange,
   onSignOut,
+  onDeleteAccount,
 }: SettingsProps) {
   return (
     <Screen contentStyle={styles.screenWithNav}>
@@ -331,6 +459,31 @@ function SettingsTab({
         </View>
         <View style={[styles.settingRow, styles.settingBorder]}>
           <View style={styles.settingText}>
+            <Text style={styles.settingTitle}>Heure de notification</Text>
+            <Text style={styles.settingCopy}>Selon l’heure locale de ce téléphone</Text>
+            <View style={styles.hourOptions}>
+              {[8, 9, 10].map((hour) => {
+                const selected = snapshot.profile.notificationHour === hour;
+                return (
+                  <Pressable
+                    key={hour}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected, disabled: working || demo }}
+                    disabled={working || demo}
+                    onPress={() => void onNotificationHourChange(hour)}
+                    style={[styles.hourOption, selected && styles.hourOptionSelected]}
+                  >
+                    <Text style={[styles.hourOptionText, selected && styles.hourOptionTextSelected]}>
+                      {hour} h
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        </View>
+        <View style={[styles.settingRow, styles.settingBorder]}>
+          <View style={styles.settingText}>
             <Text style={styles.settingTitle}>Votre rôle</Text>
             <Text style={styles.settingCopy}>
               {snapshot.membership?.role === 'organizer' ? 'Proche aidant' : 'Personne protégée'}
@@ -349,12 +502,36 @@ function SettingsTab({
       </View>
 
       {!demo ? (
-        <AppButton variant="danger" onPress={onSignOut}>
-          Me déconnecter
-        </AppButton>
+        <View style={styles.accountActions}>
+          <AppButton variant="ghost" onPress={onSignOut}>
+            Me déconnecter
+          </AppButton>
+          <AppButton
+            variant="danger"
+            loading={working}
+            onPress={() =>
+              Alert.alert(
+                'Supprimer votre compte ?',
+                snapshot.circle?.ownerId === snapshot.profile.id
+                  ? 'Votre compte, votre cercle et les mots partagés seront supprimés définitivement.'
+                  : 'Votre compte et vos données seront supprimés définitivement.',
+                [
+                  { text: 'Annuler', style: 'cancel' },
+                  {
+                    text: 'Supprimer définitivement',
+                    style: 'destructive',
+                    onPress: () => void onDeleteAccount(),
+                  },
+                ],
+              )
+            }
+          >
+            Supprimer mon compte
+          </AppButton>
+        </View>
       ) : null}
 
-      <Text style={styles.version}>Le Mot du Jour · Version 0.1.0</Text>
+      <Text style={styles.version}>Le Mot du Jour · Version 0.2.0</Text>
     </Screen>
   );
 }
@@ -444,6 +621,8 @@ const styles = StyleSheet.create({
   memberName: { color: colors.ink, fontSize: 17, fontWeight: '800' },
   memberRole: { color: colors.muted, fontSize: 14 },
   memberStatus: { color: colors.ink, fontSize: 18, fontWeight: '900' },
+  removeMember: { paddingHorizontal: spacing.xs, paddingVertical: spacing.sm },
+  removeMemberText: { color: colors.red, fontSize: 13, fontWeight: '900' },
   inviteCard: {
     backgroundColor: colors.mint,
     borderRadius: radius.lg,
@@ -465,6 +644,21 @@ const styles = StyleSheet.create({
   settingText: { flex: 1, gap: 3 },
   settingTitle: { color: colors.ink, fontSize: 17, fontWeight: '800' },
   settingCopy: { color: colors.muted, fontSize: 14 },
+  hourOptions: { flexDirection: 'row', gap: spacing.sm, marginVertical: spacing.sm },
+  hourOption: {
+    minWidth: 62,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.cream,
+  },
+  hourOptionSelected: { backgroundColor: colors.ink, borderColor: colors.ink },
+  hourOptionText: { color: colors.ink, fontSize: 16, fontWeight: '900' },
+  hourOptionTextSelected: { color: colors.white },
+  accountActions: { gap: spacing.sm },
   educationCard: { backgroundColor: '#FFF0D7', borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm },
   educationTitle: { color: colors.ink, fontSize: 20, fontWeight: '900' },
   educationText: { color: colors.inkSoft, fontSize: 15, lineHeight: 22 },
