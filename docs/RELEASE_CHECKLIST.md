@@ -3,11 +3,11 @@
 ## Bêta privée
 
 - [ ] Retirer l’exclusion temporaire Expo Doctor après mise à jour vers `expo 57.0.18` et `expo-constants 57.0.16`.
-- [ ] Projet Supabase dédié créé en région Paris.
+- [x] Projet Supabase dédié créé en région Paris.
 - [ ] Migrations appliquées et advisors Supabase sans alerte critique.
 - [ ] Modèle d’e-mail OTP configuré avec `{{ .Token }}`.
 - [ ] SMTP Resend connecté et domaine expéditeur vérifié.
-- [ ] Edge Functions `daily-password` et `delete-account` déployées.
+- [x] Edge Functions `daily-password` et `delete-account` déployées.
 - [ ] Secret `CRON_SECRET` configuré et tâche horaire activée.
 - [ ] Projet Expo/EAS créé et identifiant ajouté aux variables d’environnement.
 - [ ] Notifications testées sur un iPhone et un Android physiques.

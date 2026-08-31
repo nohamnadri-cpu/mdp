@@ -421,9 +421,13 @@ begin
   from public.profiles p
   where p.id = v_user_id;
 
-  select c, cm.role into v_circle, v_role
+  select c.* into v_circle
   from public.circle_members cm
   join public.circles c on c.id = cm.circle_id
+  where cm.user_id = v_user_id;
+
+  select cm.role into v_role
+  from public.circle_members cm
   where cm.user_id = v_user_id;
 
   if v_circle.id is not null then
