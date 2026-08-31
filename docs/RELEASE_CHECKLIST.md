@@ -2,6 +2,7 @@
 
 ## Bêta privée
 
+- [ ] Retirer l’exclusion temporaire Expo Doctor après mise à jour vers `expo 57.0.18` et `expo-constants 57.0.16`.
 - [ ] Projet Supabase dédié créé en région Paris.
 - [ ] Migrations appliquées et advisors Supabase sans alerte critique.
 - [ ] Modèle d’e-mail OTP configuré avec `{{ .Token }}`.
